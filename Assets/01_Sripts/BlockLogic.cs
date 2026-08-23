@@ -3,6 +3,10 @@ using UnityEngine;
 public class BlockLogic : MonoBehaviour
 {
     [SerializeField] private float movementScale = 0.0005f;
+    [SerializeField] private float axisLockDeadzone = 15f;
+
+    private enum DragAxis { None, Horizontal, Vertical }
+    private DragAxis lockedAxis = DragAxis.None;
 
     private Camera arCamera;
     private bool isDragging = false;
@@ -133,7 +137,7 @@ public class BlockLogic : MonoBehaviour
             }
         }
 
-        isDragging = false;
+        lockedAxis = DragAxis.None;
         initialTouchPosition = touchPosition;
         initialBlockPosition = draggedBlock.position;
         isDragging = true;
@@ -148,8 +152,16 @@ public class BlockLogic : MonoBehaviour
         }
 
         Vector2 touchDelta = currentTouchPosition - initialTouchPosition;
-        float horizontalMovement = touchDelta.x * movementScale;
-        float forwardMovement = touchDelta.y * movementScale;
+
+        // Definimos el eje recién al superar la zona muerta
+        if (lockedAxis == DragAxis.None)
+        {
+            if (touchDelta.magnitude < axisLockDeadzone) return;
+
+            lockedAxis = Mathf.Abs(touchDelta.x) >= Mathf.Abs(touchDelta.y)
+                ? DragAxis.Horizontal  // costados
+                : DragAxis.Vertical;   // hacia/desde la cámara
+        }
 
         Vector3 cameraRight = arCamera.transform.right;
         Vector3 cameraForward = arCamera.transform.forward;
@@ -158,15 +170,18 @@ public class BlockLogic : MonoBehaviour
         cameraRight.y = 0;
         cameraRight.Normalize();
 
-        Vector3 rawMovement =
-            cameraRight * horizontalMovement +
-            cameraForward * forwardMovement;
-        rawMovement.y = 0;
+        Vector3 constrainedMovement;
 
-        Vector3 slideAxis = draggedBlock.forward;
-        float slideAmount = Vector3.Dot(rawMovement, slideAxis);
-        Vector3 constrainedMovement = slideAxis * slideAmount;
+        if (lockedAxis == DragAxis.Horizontal)
+        {
+            constrainedMovement = cameraRight * (touchDelta.x * movementScale);
+        }
+        else
+        {
+            constrainedMovement = cameraForward * (touchDelta.y * movementScale);
+        }
 
+        constrainedMovement.y = 0;
         Vector3 targetPos = initialBlockPosition + constrainedMovement;
 
         if (draggedRb != null)
@@ -214,14 +229,13 @@ public class BlockLogic : MonoBehaviour
                 Rigidbody r = b.GetComponent<Rigidbody>();
                 if (r != null)
                 {
-                    // Liberamos rotaciones pero mantenemos una pequeña restricción de posición horizontal extra 
-                    // un instante para que el motor asiente los bloques de forma orgánica
                     r.constraints = RigidbodyConstraints.None;
                 }
             }
         }
 
         isDragging = false;
+        lockedAxis = DragAxis.None;
         draggedBlock = null;
         draggedRb = null;
         draggedJengaBlock = null;
