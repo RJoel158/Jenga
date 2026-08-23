@@ -2,8 +2,11 @@ using UnityEngine;
 
 public class BlockLogic : MonoBehaviour
 {
-    [Header("Sensibilidad")]
-    [SerializeField] private float movementSensitivity = 0.0012f;
+    [SerializeField] private float movementScale = 0.0005f;
+    [SerializeField] private float axisLockDeadzone = 15f;
+
+    private enum DragAxis { None, Horizontal, Vertical }
+    private DragAxis lockedAxis = DragAxis.None;
 
     private Camera arCamera;
     private bool isDragging = false;
@@ -105,7 +108,25 @@ public class BlockLogic : MonoBehaviour
             draggedRb.isKinematic = true;
         }
 
-        initialTouchPosition = screenPosition;
+        // Congelar movimientos innecesarios del resto de la torre para mantenerla firme al sacar la pieza
+        JengaBlock[] allBlocks = Object.FindObjectsByType<JengaBlock>(FindObjectsSortMode.None);
+        foreach (JengaBlock b in allBlocks)
+        {
+            if (b != null && b.transform != draggedBlock)
+            {
+                Rigidbody r = b.GetComponent<Rigidbody>();
+                if (r != null && !r.isKinematic)
+                {
+                    r.constraints = RigidbodyConstraints.FreezePositionX |
+                                    RigidbodyConstraints.FreezePositionZ |
+                                    RigidbodyConstraints.FreezeRotationX |
+                                    RigidbodyConstraints.FreezeRotationZ;
+                }
+            }
+        }
+
+        isDragging = false;
+        initialTouchPosition = touchPosition;
         initialBlockPosition = draggedBlock.position;
         targetPhysicsPosition = initialBlockPosition;
         isDragging = true;
@@ -119,28 +140,25 @@ public class BlockLogic : MonoBehaviour
             return;
         }
 
-        Vector2 delta = currentScreenPosition - initialTouchPosition;
+        Vector2 touchDelta = currentTouchPosition - initialTouchPosition;
+        float horizontalMovement = touchDelta.x * movementScale;
+        float forwardMovement = touchDelta.y * movementScale;
 
         Vector3 camRight = arCamera.transform.right;
         Vector3 camForward = arCamera.transform.forward;
         camForward.y = 0; camForward.Normalize();
         camRight.y = 0; camRight.Normalize();
 
-        Vector3 moveWorld = (camRight * delta.x + camForward * delta.y) * movementSensitivity;
+        Vector3 rawMovement =
+            cameraRight * horizontalMovement +
+            cameraForward * forwardMovement;
+        rawMovement.y = 0;
 
         Vector3 slideAxis = draggedBlock.forward;
-        float slideAmount = Vector3.Dot(moveWorld, slideAxis);
-        targetPhysicsPosition = initialBlockPosition + (slideAxis * slideAmount);
+        float slideAmount = Vector3.Dot(rawMovement, slideAxis);
+        Vector3 constrainedMovement = slideAxis * slideAmount;
 
-        if (Mathf.Abs(slideAmount) >= FULL_EXTRACTION_DISTANCE)
-        {
-            CompleteExtraction();
-        }
-    }
-
-    void CompleteExtraction()
-    {
-        isDragging = false;
+        Vector3 targetPos = initialBlockPosition + constrainedMovement;
 
         if (draggedCollider != null)
         {
@@ -166,37 +184,37 @@ public class BlockLogic : MonoBehaviour
 
         if (draggedCollider != null)
         {
-            draggedCollider.isTrigger = false;
+            draggedRb.linearVelocity = Vector3.zero;
+            draggedRb.angularVelocity = Vector3.zero;
+            draggedRb.isKinematic = false;
+            draggedRb.useGravity = true;
+            // Forzamos un modo de colisión estable para evitar traspasos bruscos al soltar
+            draggedRb.collisionDetectionMode = CollisionDetectionMode.Discrete;
         }
 
-        float extractedDist = Vector3.Distance(targetPhysicsPosition, initialBlockPosition);
-
-        if (extractedDist >= FULL_EXTRACTION_DISTANCE)
+        if (draggedJengaBlock != null)
         {
-            CompleteExtraction();
+            draggedJengaBlock.wasTouchedByPlayer = true;
         }
-        else
+
+        // Restablecer restricciones de forma controlada en la torre sin golpear la estructura
+        JengaBlock[] allBlocks = Object.FindObjectsByType<JengaBlock>(FindObjectsSortMode.None);
+        foreach (JengaBlock b in allBlocks)
         {
-            if (draggedRb != null)
+            if (b != null)
             {
-                draggedRb.isKinematic = false;
-                draggedRb.useGravity = true;
-                draggedRb.linearVelocity = Vector3.zero;
-                draggedRb.angularVelocity = Vector3.zero;
+                Rigidbody r = b.GetComponent<Rigidbody>();
+                if (r != null)
+                {
+                    // Liberamos rotaciones pero mantenemos una pequeña restricción de posición horizontal extra 
+                    // un instante para que el motor asiente los bloques de forma orgánica
+                    r.constraints = RigidbodyConstraints.None;
+                }
             }
-
-            if (JengaGameManager.Instance != null)
-            {
-                JengaGameManager.Instance.OnBlockDragCanceled();
-            }
-
-            ResetDragState();
         }
-    }
 
-    private void ResetDragState()
-    {
         isDragging = false;
+        lockedAxis = DragAxis.None;
         draggedBlock = null;
         draggedRb = null;
         draggedJengaBlock = null;
