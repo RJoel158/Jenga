@@ -126,7 +126,7 @@ public class BlockLogic : MonoBehaviour
         }
 
         isDragging = false;
-        initialTouchPosition = touchPosition;
+        initialTouchPosition = screenPosition;
         initialBlockPosition = draggedBlock.position;
         targetPhysicsPosition = initialBlockPosition;
         isDragging = true;
@@ -140,7 +140,7 @@ public class BlockLogic : MonoBehaviour
             return;
         }
 
-        Vector2 touchDelta = currentTouchPosition - initialTouchPosition;
+        Vector2 touchDelta = currentScreenPosition - initialTouchPosition;
         float horizontalMovement = touchDelta.x * movementScale;
         float forwardMovement = touchDelta.y * movementScale;
 
@@ -150,8 +150,8 @@ public class BlockLogic : MonoBehaviour
         camRight.y = 0; camRight.Normalize();
 
         Vector3 rawMovement =
-            cameraRight * horizontalMovement +
-            cameraForward * forwardMovement;
+            camRight * horizontalMovement +
+            camForward * forwardMovement;
         rawMovement.y = 0;
 
         Vector3 slideAxis = draggedBlock.forward;
@@ -213,6 +213,16 @@ public class BlockLogic : MonoBehaviour
             }
         }
 
+        isDragging = false;
+        lockedAxis = DragAxis.None;
+        draggedBlock = null;
+        draggedRb = null;
+        draggedJengaBlock = null;
+        draggedCollider = null;
+    }
+
+    void ResetDragState()
+    {
         isDragging = false;
         lockedAxis = DragAxis.None;
         draggedBlock = null;
