@@ -113,6 +113,7 @@ public class JengaFloorTest : MonoBehaviour
 
         ConfigureGameManager(surfacePlane);
         EnsureInputController();
+        EnsureTowerMonitor();
 
         PhysicsMaterial woodMat = GetWoodMaterial();
 
@@ -257,6 +258,13 @@ public class JengaFloorTest : MonoBehaviour
         if (Object.FindFirstObjectByType<BlockLogic>() == null && Camera.main != null)
         {
             Camera.main.gameObject.AddComponent<BlockLogic>();
+        }
+    }
+    private void EnsureTowerMonitor()
+    {
+        if (Object.FindFirstObjectByType<JengaTowerMonitor>() == null)
+        {
+            gameObject.AddComponent<JengaTowerMonitor>();
         }
     }
 }

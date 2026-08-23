@@ -2,11 +2,48 @@ using UnityEngine;
 
 public class JengaTowerMonitor : MonoBehaviour
 {
-    private float checkTimer = 2.5f; // Tiempo de gracia al iniciar o reiniciar
+    [SerializeField] private float gracePeriod = 0.4f;
+    [SerializeField] private int fallenBlocksThreshold = 2;
+    [SerializeField] private float belowGroundMargin = 0.02f;
+    [SerializeField] private float tipDotThreshold = 0.5f;
+    [SerializeField] private float missedTableMargin = 0.05f;
+
+    private float checkTimer;
+    private JengaGameManager.GameState lastState;
+
+    void Start()
+    {
+        checkTimer = gracePeriod;
+    }
 
     void Update()
     {
-        if (JengaGameManager.Instance == null || JengaGameManager.Instance.isGameOver) return;
+        JengaGameManager gm = JengaGameManager.Instance;
+        if (gm == null || gm.isGameOver) return;
+
+        bool shouldCheck = gm.currentState == JengaGameManager.GameState.PLAYER_TURN
+                         || gm.currentState == JengaGameManager.GameState.STABILITY_CHECK;
+
+        if (gm.currentState != lastState)
+        {
+            checkTimer = gracePeriod;
+            lastState = gm.currentState;
+        }
+
+        if (!shouldCheck) return;
+
+        if (gm.surfacePlane != null && gm.currentMovedBlock != null &&
+            gm.currentState == JengaGameManager.GameState.PLAYER_TURN)
+        {
+            Collider fc = gm.surfacePlane.GetComponent<Collider>();
+            float gY = fc != null ? fc.bounds.max.y : gm.surfacePlane.position.y;
+
+            if (gY - gm.currentMovedBlock.transform.position.y > missedTableMargin)
+            {
+                gm.RelocateBlockToTop(gm.currentMovedBlock);
+                return;
+            }
+        }
 
         if (checkTimer > 0)
         {
@@ -14,38 +51,31 @@ public class JengaTowerMonitor : MonoBehaviour
             return;
         }
 
-        if (JengaGameManager.Instance.surfacePlane == null) return;
+        if (gm.surfacePlane == null) return;
 
-        float groundY = JengaGameManager.Instance.surfacePlane.position.y;
+        Collider floorCollider = gm.surfacePlane.GetComponent<Collider>();
+        float groundY = floorCollider != null ? floorCollider.bounds.max.y : gm.surfacePlane.position.y;
+
         JengaBlock[] blocks = Object.FindObjectsByType<JengaBlock>(FindObjectsSortMode.None);
-
         int fallenBlocksCount = 0;
 
         foreach (var block in blocks)
         {
-            if (block != null)
+            if (block == null) continue;
+            if (gm.currentMovedBlock != null && block == gm.currentMovedBlock) continue;
+
+            bool isBelowGround = block.transform.position.y < groundY - belowGroundMargin;
+            bool isTippedOver = Vector3.Dot(block.transform.up, Vector3.up) < tipDotThreshold;
+
+            if (isBelowGround || isTippedOver)
             {
-                // Condición 1: El bloque cayó por debajo del suelo o se alejó demasiado del centro
-                bool isBelowGround = block.transform.position.y < groundY - 0.02f;
-
-                // Condición 2: El bloque perdió su postura (está acostado o volcado, evaluando el vector Up local)
-                bool isTippedOver = Vector3.Dot(block.transform.up, Vector3.up) < 0.5f;
-
-                if (isBelowGround || isTippedOver)
-                {
-                    // Si el bloque fue tocado recientemente o ya cayó claramente
-                    fallenBlocksCount++;
-                }
+                fallenBlocksCount++;
             }
         }
 
-        // Si hay 2 o más bloques caídos / volcados, o si el bloque que se estaba moviendo cayó
-        if (fallenBlocksCount >= 2 || (JengaGameManager.Instance.currentMovedBlock != null &&
-            (Vector3.Dot(JengaGameManager.Instance.currentMovedBlock.transform.up, Vector3.up) < 0.4f ||
-             JengaGameManager.Instance.currentMovedBlock.transform.position.y < groundY - 0.02f)))
+        if (fallenBlocksCount >= fallenBlocksThreshold)
         {
-            JengaGameManager.Instance.TriggerTowerCollapse("La torre se ha desestabilizado y colapsado");
-            enabled = false;
+            gm.TriggerTowerCollapse("La torre se ha desestabilizado y colapsado");
         }
     }
 }

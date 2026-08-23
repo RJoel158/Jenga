@@ -143,6 +143,7 @@ public class JengaGameManager : MonoBehaviour
     public void RelocateBlockToTop(JengaBlock block)
     {
         if (isGameOver) return;
+        if (currentState != GameState.PLAYER_TURN) return;
         StartCoroutine(AnimateBlockToTopRoutine(block));
     }
 
