@@ -500,7 +500,55 @@ MonoBehaviour:
   floors: 12
   surfacePlane: {fileID: 1734967183}
   microGap: 0.002
-  delayAfterTracked: 3
+--- !u!1 &1169620362
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1169620364}
+  - component: {fileID: 1169620363}
+  m_Layer: 0
+  m_Name: GameStartCountdown
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1169620363
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1169620362}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 86dae363ae1d10646b5a263b380d21da, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GameStartCountdown
+  secondsPerNumber: 1
+  goDisplayTime: 0.8
+  goText: Ya!
+  numberColor: {r: 1, g: 0.85, b: 0.15, a: 1}
+  goColor: {r: 0.2, g: 1, b: 0.4, a: 1}
+--- !u!4 &1169620364
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1169620362}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.27063, y: -0, z: -0.25765}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1201365791
 GameObject:
   m_ObjectHideFlags: 0
@@ -655,6 +703,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ARBlockDrag
   movementScale: 0.001
+  dragSmoothing: 14
+  maxReleaseSpeed: 2
+  releaseSpeedMultiplier: 1.2
 --- !u!1001 &1254402943
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1410,3 +1461,4 @@ SceneRoots:
   - {fileID: 768179327}
   - {fileID: 706988644}
   - {fileID: 571261231}
+  - {fileID: 1169620364}
